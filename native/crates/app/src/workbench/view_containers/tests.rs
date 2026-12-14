@@ -565,16 +565,15 @@ fn a_part_without_its_default_opens_its_first_container_and_hides_when_none_is_l
     workbench.read_with(cx, |workbench, _| assert!(!workbench.is_part_visible(Part::AuxiliaryBar)));
 }
 
-/// layout.ts `setPanelHidden(false)`: a hidden panel whose last active container has no view left opens the first
-/// panel container with views when Terminal is not in the panel.
-#[gpui::test]
-fn a_hidden_panel_whose_last_container_goes_opens_its_first_visible_container(cx: &mut TestAppContext) {
+fn assert_hidden_panel_fallback(move_terminal: bool, cx: &mut TestAppContext) {
     let (workbench, cx, containers) = removable_containers(cx);
-    workbench.update(cx, |workbench, _| {
-        let mut customizations = workbench.view_customizations();
-        customizations["viewContainerLocations"][TERMINAL_VIEW_ID] = serde_json::json!(2);
-        workbench.save_view_customizations(&customizations);
-    });
+    if move_terminal {
+        workbench.update(cx, |workbench, _| {
+            let mut customizations = workbench.view_customizations();
+            customizations["viewContainerLocations"][TERMINAL_VIEW_ID] = serde_json::json!(2);
+            workbench.save_view_customizations(&customizations);
+        });
+    }
     run(&workbench, cx, "workbench.view.extension.portPanel");
     assert!(cx.debug_bounds("pane-header-portPanel.first").is_some());
 
@@ -589,6 +588,18 @@ fn a_hidden_panel_whose_last_container_goes_opens_its_first_visible_container(cx
         assert!(workbench.is_part_visible(Part::Panel));
         assert_eq!(workbench.active_panel_id(), Some(crate::workbench::problems_view::MARKERS_CONTAINER_ID));
     });
+}
+
+/// layout.ts `setPanelHidden(false)`: a hidden panel whose last active container has no view left opens the first
+/// panel container with views even when Terminal is in the panel.
+#[gpui::test]
+fn a_hidden_panel_whose_last_container_goes_opens_its_first_visible_container(cx: &mut TestAppContext) {
+    assert_hidden_panel_fallback(false, cx);
+}
+
+#[gpui::test]
+fn a_hidden_panel_without_terminal_opens_its_first_visible_container(cx: &mut TestAppContext) {
+    assert_hidden_panel_fallback(true, cx);
 }
 
 /// A side bar left with no container hides; shown again it draws Extensions (`leave_moved_side_bar_container`'s

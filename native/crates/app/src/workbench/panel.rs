@@ -400,9 +400,9 @@ impl Workbench {
         self.tree_views.containers.iter().filter(|container| container.location == Part::Panel).map(|container| container.id).collect()
     }
 
-    /// The part's last active view, else its default: Terminal in the panel (terminal.contribution.ts registers it
-    /// with `isDefault`) or the first container with views (`layout.ts` `setPanelHidden(false)`), and the first
-    /// container in the secondary side bar.
+    /// The part's last active view, else Terminal when no panel container was active yet or the first container with
+    /// views when the last active one has none (`layout.ts` `setPanelHidden(false)`), and the first container in the
+    /// secondary side bar.
     pub(super) fn active_container_in(&self, part: Part) -> Option<&'static str> {
         let (active, key) = match part {
             Part::AuxiliaryBar => (self.panel.auxiliary_active, ACTIVE_AUXILIARY_BAR_KEY),
@@ -413,10 +413,11 @@ impl Workbench {
         let containers = self.part_containers(part);
         let default = match part {
             Part::AuxiliaryBar => containers.first(),
-            _ => containers
+            _ if id.is_none() => containers
                 .iter()
                 .find(|tab| Some(tab.id) == default_view_container(Part::Panel))
                 .or_else(|| containers.iter().find(|tab| self.panel_tab_visible(tab))),
+            _ => containers.iter().find(|tab| self.panel_tab_visible(tab)),
         };
         containers.iter().find(|tab| Some(tab.id) == id.as_deref()).or(default).map(|tab| tab.id)
     }
