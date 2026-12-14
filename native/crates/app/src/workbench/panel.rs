@@ -355,10 +355,14 @@ impl Workbench {
         self.part_composites(part).into_iter().filter(|tab| !unpinned.iter().any(|id| id == tab.id) || Some(tab.id) == active).collect()
     }
 
+    fn panel_tab_visible(&self, tab: &CompositeTab) -> bool {
+        self.panel.views.iter().find(|view| view.view_id == tab.view).is_none_or(|view| (view.visible)(self))
+    }
+
     /// The part's composite bar items, pinned or not (`visibleItems`): the built-in containers by registration order
     /// while their view is in them, then the generated ones.
     pub(super) fn part_composites(&self, part: Part) -> Vec<CompositeTab> {
-        let tabs = self.part_containers(part).into_iter().filter(|tab| self.panel.views.iter().find(|view| view.view_id == tab.view).is_none_or(|view| (view.visible)(self))).collect();
+        let tabs = self.part_containers(part).into_iter().filter(|tab| self.panel_tab_visible(tab)).collect();
         self.in_bar_order(part, tabs, |tab| tab.id)
     }
 
@@ -397,7 +401,8 @@ impl Workbench {
     }
 
     /// The part's last active view, else its default: Terminal in the panel (terminal.contribution.ts registers it
-    /// with `isDefault`), the first container in the secondary side bar.
+    /// with `isDefault`) or the first container with views (`layout.ts` `setPanelHidden(false)`), and the first
+    /// container in the secondary side bar.
     pub(super) fn active_container_in(&self, part: Part) -> Option<&'static str> {
         let (active, key) = match part {
             Part::AuxiliaryBar => (self.panel.auxiliary_active, ACTIVE_AUXILIARY_BAR_KEY),
@@ -408,7 +413,10 @@ impl Workbench {
         let containers = self.part_containers(part);
         let default = match part {
             Part::AuxiliaryBar => containers.first(),
-            _ => containers.iter().find(|tab| Some(tab.id) == default_view_container(Part::Panel)),
+            _ => containers
+                .iter()
+                .find(|tab| Some(tab.id) == default_view_container(Part::Panel))
+                .or_else(|| containers.iter().find(|tab| self.panel_tab_visible(tab))),
         };
         containers.iter().find(|tab| Some(tab.id) == id.as_deref()).or(default).map(|tab| tab.id)
     }
