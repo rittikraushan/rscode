@@ -602,6 +602,24 @@ fn a_hidden_panel_without_terminal_opens_its_first_visible_container(cx: &mut Te
     assert_hidden_panel_fallback(true, cx);
 }
 
+/// layout.ts `setPanelHidden(false)`: a hidden panel whose stored built-in container has no visible view falls back
+/// to the first panel container with views rather than selecting the empty stored view.
+#[gpui::test]
+fn a_hidden_panel_with_an_empty_stored_view_opens_its_first_visible_container(cx: &mut TestAppContext) {
+    let stores = crate::workbench::part_grid::tests::stores();
+    stores.workspace.lock().unwrap().set("workbench.panelpart.activepanelid", crate::workbench::testing_view::TEST_RESULTS_VIEW_ID.to_string());
+    let (workbench, cx) = crate::workbench::part_grid::tests::open(None, &stores, cx);
+    workbench.read_with(cx, |workbench, _| {
+        assert!(workbench.testing.results.is_empty());
+        assert!(!workbench.is_part_visible(Part::Panel));
+    });
+    run(&workbench, cx, "workbench.action.togglePanel");
+    workbench.read_with(cx, |workbench, _| {
+        assert!(workbench.is_part_visible(Part::Panel));
+        assert_eq!(workbench.active_panel_id(), Some(crate::workbench::problems_view::MARKERS_CONTAINER_ID));
+    });
+}
+
 /// A side bar left with no container hides; shown again it draws Extensions (`leave_moved_side_bar_container`'s
 /// fallback), not the container that went.
 #[gpui::test]

@@ -419,7 +419,11 @@ impl Workbench {
                 .or_else(|| containers.iter().find(|tab| self.panel_tab_visible(tab))),
             _ => containers.iter().find(|tab| self.panel_tab_visible(tab)),
         };
-        containers.iter().find(|tab| Some(tab.id) == id.as_deref()).or(default).map(|tab| tab.id)
+        containers
+            .iter()
+            .find(|tab| Some(tab.id) == id.as_deref() && (part == Part::AuxiliaryBar || self.panel_tab_visible(tab)))
+            .or(default)
+            .map(|tab| tab.id)
     }
 
     /// panelpart.css: a left, right or top panel turns its split and maximize icons to face the editor.
