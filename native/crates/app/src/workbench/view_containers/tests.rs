@@ -569,7 +569,7 @@ fn assert_hidden_panel_fallback(move_terminal: bool, cx: &mut TestAppContext) {
     let (workbench, cx, containers) = removable_containers(cx);
     if move_terminal {
         workbench.update(cx, |workbench, _| {
-            let mut customizations = workbench.view_customizations();
+            let mut customizations = std::rc::Rc::unwrap_or_clone(workbench.view_customizations());
             customizations["viewContainerLocations"][TERMINAL_VIEW_ID] = serde_json::json!(2);
             workbench.save_view_customizations(&customizations);
         });
